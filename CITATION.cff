@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "Resolution of the Cvetkovic-Rowlinson-Simic (2007) Conjecture on q2(G) - lambda1(G)"
+message: "If you use or cite this proof, formalization, or verifier, please cite it using the metadata below."
+type: software
+authors:
+  - given-names: "Vijey"
+    family-names: "Amirrthaiya"
+repository-code: "https://github.com/V1jey04/cvetkovic-q2-lambda1-proof"
+url: "https://github.com/V1jey04/cvetkovic-q2-lambda1-proof"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-11-27"
+keywords:
+  - "spectral graph theory"
+  - "signless Laplacian"
+  - "Cvetkovic-Rowlinson-Simic conjecture"
+  - "Lean 4"
+  - "formal verification"
+abstract: >-
+  Complete proof, zero-dependency Lean 4 formalization, and certified
+  outward-rounded interval and exact 128-bit integer verification resolving
+  the Cvetkovic-Rowlinson-Simic (2007) upper-bound conjecture:
+  q2(G) - lambda1(G) <= n - 2 - sqrt(2n - 4) for every simple connected graph
+  of order n >= 9, with equality if and only if G is isomorphic to K_{2, n-2}.

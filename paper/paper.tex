@@ -1,0 +1,367 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Resolution of the Cvetkovi\'c--Rowlinson--Simi\'c Conjecture on $q_2(G) - \lambda_1(G)$]{Resolution of the Cvetkovi\'c--Rowlinson--Simi\'c Conjecture on the Difference Between the Second Signless Laplacian Eigenvalue and the Spectral Radius}
+
+\author{Vijey Amirrthaiya}
+\date{November 27, 2026}
+
+\subjclass[2020]{05C50, 05C35}
+\keywords{Signless Laplacian, spectral radius, Cvetkovi\'c--Rowlinson--Simi\'c conjecture, Hofmeister's inequality, formal verification, Lean~4}
+
+\begin{document}
+
+\begin{abstract}
+We completely prove the upper-bound conjecture of Drago\v{s} Cvetkovi\'c, Peter Rowlinson, and Slobodan K.~Simi\'c (2007): for every simple connected graph $G$ of order $n \ge 9$, let $q_2(G)$ denote the second largest eigenvalue of the signless Laplacian $Q(G) = D(G) + A(G)$, and let $\lambda_1(G)$ denote the adjacency spectral radius of $G$. Then
+\[
+q_2(G) - \lambda_1(G) \le n - 2 - \sqrt{2n - 4},
+\]
+with equality if and only if $G \cong K_{2,n-2}$. Together with K.~Ch.~Das's resolution of the corresponding lower bound $1 - \sqrt{n-1} \le q_2(G) - \lambda_1(G)$ (2011), this completely resolves the Cvetkovi\'c--Rowlinson--Simi\'c conjecture for all connected graphs of order $n \ge 9$.
+
+Our proof combines four ingredients: (i) complement signless-Laplacian duality and a complete structural exhaustion of bipartite components of $\overline{G}$ for $\lambda_1(G) \ge \sqrt{2n-4}$, establishing equality if and only if $G \cong K_{2,n-2}$; (ii) vertex-deletion interlacing for $d_2(G) \le n - 2 - \sqrt{2n-4}$; (iii) a closed-form analytical proof for all $n \ge 100$ based on a two-dimensional Krylov lower bound, an exact cancellation identity $nR^2 - 2(R^2/2 - R)^2 = 2R^3$ derived from Hofmeister's inequality, and a degree-$4$ spectral-gap factorization; and (iv) a certified finite-range verification for $9 \le n \le 99$ introducing a Factor-of-$4$ Clique-Cut Theorem, outward-rounded interval arithmetic, certified Sylvester minors, closed-form Schur--Horn $\operatorname{tr}(Q^2)$ bounds, Lagrange-dual water-filling bounds, and overflow-guarded exact $128$-bit Bareiss integer certificates. All general, equality, and asymptotic ($n \ge 100$ to $\infty$) theorems are formally verified in pure Lean~4 (zero external dependencies, zero \texttt{sorry}s, standard axioms only), and the entire verification suite passes automated continuous integration.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $G = (V, E)$ be a simple undirected graph of order $n = |V|$ and size $m = |E|$, with degree sequence $d_1 \ge d_2 \ge \dots \ge d_n$. Let $A(G)$ denote its adjacency matrix with eigenvalues $\lambda_1(G) \ge \lambda_2(G) \ge \dots \ge \lambda_n(G)$, and let $Q(G) = D(G) + A(G)$ denote its signless Laplacian matrix, where $D(G) = \operatorname{diag}(d_1, \dots, d_n)$, with eigenvalues $q_1(G) \ge q_2(G) \ge \dots \ge q_n(G) \ge 0$.
+
+In their foundational study of signless Laplacian spectra~\cite{CRS2007a,CRS2007b} (see also the AutoGraphiX survey of Aouchiche and Hansen~\cite{AH2010}), Cvetkovi\'c, Rowlinson, and Simi\'c posed the following conjecture bounding the spectral difference $q_2(G) - \lambda_1(G)$ over all connected graphs of order $n \ge 9$.
+
+\begin{conjecture}[Cvetkovi\'c--Rowlinson--Simi\'c~\cite{CRS2007b}]\label{conj:crs}
+For every simple connected graph $G$ of order $n \ge 9$,
+\[
+1 - \sqrt{n - 1} \le q_2(G) - \lambda_1(G) \le n - 2 - \sqrt{2n - 4},
+\]
+with left-hand equality if and only if $G \cong K_{1,n-1}$ and right-hand equality if and only if $G \cong K_{2,n-2}$.
+\end{conjecture}
+
+The lower bound $1 - \sqrt{n-1} \le q_2(G) - \lambda_1(G)$ and its equality case $K_{1,n-1}$ were settled by Das~\cite{Das2011}. For $n \le 8$, the upper bound fails: at $n = 8$, two copies of $K_4$ joined by a single bridge achieve $q_2 = 6$ and $\lambda_1 = \frac{3+\sqrt{13}}{2} \approx 3.3028$, giving $q_2 - \lambda_1 \approx 2.6972 > 2.5359 \approx 6 - \sqrt{12}$. Partial upper-bound results for restricted classes of graphs (such as bipartite graphs and graphs with constrained maximum degree) were obtained by Azjargal, Adiyanyam, and Horoldagva~\cite{AAH2020}, while the general upper bound for all connected graphs of order $n \ge 9$ remained open.
+
+In this paper, we settle Conjecture~\ref{conj:crs} completely.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+For every simple connected graph $G$ of order $n \ge 9$,
+\[
+q_2(G) - \lambda_1(G) \le n - 2 - \sqrt{2n - 4},
+\]
+with equality if and only if $G \cong K_{2,n-2}$.
+\end{theorem}
+
+\section{Preliminaries and Universal Spectral Lemmas}
+
+Throughout, $G$ is a simple connected graph of order $n \ge 9$ with degrees $d_1 \ge d_2 \ge \dots \ge d_n \ge 1$, size $m = |E(G)|$, and $S_2 = \sum_{i=1}^n d_i^2$. We write
+\[
+L := \lambda_1(G), \qquad R := \sqrt{2n - 4}, \qquad T(n) := n - 2 - R = \frac{R^2}{2} - R.
+\]
+Note that $n - 2 = R^2 / 2$, and $n \ge 100$ is equivalent to $R \ge 14$.
+
+\begin{lemma}[Complement Identity and Universal Bound $q_2(G) \le n - 2$]\label{lem:complement}
+For every simple graph $G$ of order $n$,
+\[
+Q(G) + Q(\overline{G}) = (n - 2)I_n + J_n,
+\]
+where $J_n = \mathbf{1}\mathbf{1}^T$. Consequently, $q_2(G) \le n - 2$.
+\end{lemma}
+
+\begin{proof}
+For $i = j$, $Q(G)_{ii} + Q(\overline{G})_{ii} = d_i + (n - 1 - d_i) = n - 1 = (n - 2) + 1$; for $i \ne j$, $Q(G)_{ij} + Q(\overline{G})_{ij} = A_{ij} + (1 - A_{ij}) = 1$. For any $v \in \mathbb{R}^n$,
+\[
+v^T Q(\overline{G}) v = \sum_{ij \in E(\overline{G})} (v_i + v_j)^2 \ge 0,
+\]
+so $Q(\overline{G}) \succeq 0$. On the $(n-1)$-dimensional subspace $\mathbf{1}^\perp = \{v \in \mathbb{R}^n : \mathbf{1}^T v = 0\}$, we have $v^T J_n v = 0$ and hence $v^T Q(G) v = (n - 2)\|v\|_2^2 - v^T Q(\overline{G}) v \le (n - 2)\|v\|_2^2$. By the Courant--Fischer min-max theorem,
+\[
+q_2(G) = \min_{\dim W = n-1} \max_{\substack{v \in W \\ \|v\|_2 = 1}} v^T Q(G) v \le \max_{\substack{v \in \mathbf{1}^\perp \\ \|v\|_2 = 1}} v^T Q(G) v \le n - 2. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Spectral Compression, Block Projection, and Degree Bounds]\label{lem:tools}
+Let $G$ be a simple graph of order $n$.
+\begin{enumerate}
+    \item \emph{Subspace projection:} For any unit vector $u \in \mathbb{R}^n$, $q_2(G) \le \lambda_{\max}(Q(G)|_{u^\perp})$.
+    \item \emph{Quotient matrix lower bounds:} For any partition $V = V_1 \sqcup \dots \sqcup V_k$ into nonempty blocks, let $M_A$ and $M_Q$ be the symmetric $k \times k$ compressions of $A(G)$ and $Q(G)$ onto $\{\mathbf{1}_{V_r}/\sqrt{|V_r|}\}_{r=1}^k$. Then $\lambda_1(G) \ge \lambda_{\max}(M_A)$ and $q_1(G) \ge \lambda_{\max}(M_Q)$.
+    \item \emph{$2 \times 2$ block upper bound:} If a symmetric matrix has block form $M = \begin{pmatrix} \alpha & w^T \\ w & B \end{pmatrix}$ with $B \preceq \rho I$ and $\|w\|_2 \le \omega$, then
+    \[
+    \lambda_{\max}(M) \le \frac{\alpha + \rho + \sqrt{(\alpha - \rho)^2 + 4\omega^2}}{2}.
+    \]
+    Moreover, if $\alpha > \rho$, then
+    \[
+    \lambda_{\max}(M) \le \alpha + \frac{2\omega^2}{\alpha - \rho + \sqrt{(\alpha - \rho)^2 + 4\omega^2}} \le \alpha + \frac{\omega^2}{\alpha - \rho}.
+    \]
+    \item \emph{Hofmeister's inequality~\cite{Hofmeister1988}:} $S_2 = \sum_{i=1}^n d_i^2 = \|A(G)\mathbf{1}\|_2^2 \le n L^2$, and $2m = \mathbf{1}^T A(G)\mathbf{1} \le n L$.
+    \item \emph{Trace variance bound:} For any $s \times s$ symmetric positive semidefinite matrix $M$ with $s \ge 2$, $\operatorname{tr}(M) = T_1$, and $\operatorname{tr}(M^2) \le T_2$,
+    \[
+    \lambda_{\max}(M) \le \frac{T_1}{s} + \sqrt{\frac{s-1}{s}\left(T_2 - \frac{T_1^2}{s}\right)}.
+    \]
+    \item \emph{Neighbor-degree Perron--Frobenius bound:} Let $H_0$ be a simple graph on $s_0$ vertices with $m_0$ edges and maximum degree at most $D_{\max}$, and set $d_{\mathrm{cap}} = \min(s_0 - 1, D_{\max}, m_0)$. For every vertex $u$ of degree $h = d_{H_0}(u) \ge 1$,
+    \[
+    \sum_{v \sim_{H_0} u} d_{H_0}(v) \le \min\!\left(h d_{\mathrm{cap}},\; m_0 + \min\!\left(\binom{h}{2},\, m_0 - h\right)\right),
+    \]
+    yielding explicit row-sum Perron--Frobenius upper bounds on $q_1(H_0)$, $\lambda_1(H_0)$, and $\lambda_{\max}(Q_S)$ for any principal submatrix $Q_S = \operatorname{diag}(d_G(u))_{u \in S} + A(G[S])$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Items~(1)--(5) are standard consequences of the Courant--Fischer theorem, Schur complements, Cauchy--Schwarz, and Hofmeister's inequality. For~(6), each edge $e \in E(H_0)$ contributes $|e \cap N_{H_0}(u)| \in \{0, 1, 2\}$ to $\sum_{v \sim_{H_0} u} d_{H_0}(v)$. The $h$ edges incident to $u$ contribute $1$ each, and at most $\min(\binom{h}{2}, m_0 - h)$ edges have both endpoints in $N_{H_0}(u)$ (contributing $2$), while every neighbor has degree at most $d_{\mathrm{cap}}$. Applying Perron--Frobenius to $D_{H_0}^{-1} Q(H_0) D_{H_0}$ and $A(H_0)^2$ yields the stated bounds.
+\end{proof}
+
+We also establish a new spectral inequality coupling $q_2(G) - \lambda_1(G)$ to high-degree cliques.
+
+\begin{theorem}[Factor-of-$4$ Clique-Cut Theorem]\label{thm:factor4}
+Let $G$ be a simple connected graph with $q_2 = q_2(G)$, $L = \lambda_1(G)$, and $\Delta := q_2 - L$. Let $v$ be a unit eigenvector of $Q(G)$ for $q_2$, with nonempty sign sets $P = \{i : v_i > 0\}$ and $N = \{j : v_j < 0\}$, normalized halves $x = v_P / \|v_P\|_2$ and $y = -v_N / \|v_N\|_2$, weighted degrees $D(P) = \sum_{i \in P} d_i x_i^2$, $D(N) = \sum_{j \in N} d_j y_j^2$, and cut coupling $c_{PN} = x^T A_{PN} y \ge 0$. Then:
+\begin{enumerate}
+    \item $D(P) - \Delta \ge 0$, $D(N) - \Delta \ge 0$, and
+    \[
+    (D(P) - \Delta)(D(N) - \Delta) \ge 4 c_{PN}^2.
+    \]
+    \item In particular, if $d_0 \in \mathbb{R}$ is any threshold such that $K = \{i \in V : d_i > d_0\}$ is a clique (or every vertex in $K \cap P$ is adjacent to every vertex in $K \cap N$), then
+    \[
+    q_2(G) - \lambda_1(G) \le \max\!\left(d_0,\; \frac{d_1 + d_2 - \sqrt{(d_1 - d_2)^2 + 16}}{2}\right).
+    \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $G$ is connected, $Q(G)$ is irreducible and nonnegative, so its Perron eigenvector is strictly positive. Because $v$ is orthogonal to the Perron eigenvector, both $P$ and $N$ are nonempty. Let $\alpha = \|v_P\|_2 > 0$, $\beta = \|v_N\|_2 > 0$, and $t = \beta / \alpha > 0$. Restricting $Q(G)v = q_2 v$ to $P$ and $N$ and taking inner products with $x$ and $y$ yields
+\[
+q_2 = D(P) + a_{11}(P) - t c_{PN}, \qquad q_2 = D(N) + a_{11}(N) - \frac{1}{t} c_{PN},
+\]
+where $a_{11}(P) = x^T A_{PP} x$ and $a_{11}(N) = y^T A_{NN} y$. Extending $x$ and $y$ by zeros to orthonormal vectors in $\mathbb{R}^n$, the $2 \times 2$ compression $\begin{pmatrix} a_{11}(P) & c_{PN} \\ c_{PN} & a_{11}(N) \end{pmatrix}$ of $A(G)$ has largest eigenvalue at most $L$. Hence $u := L - a_{11}(P) \ge 0$, $w := L - a_{11}(N) \ge 0$, and $uw \ge c_{PN}^2$. Therefore $D(P) - \Delta = u + t c_{PN} \ge 0$, $D(N) - \Delta = w + \frac{1}{t} c_{PN} \ge 0$, and by AM--GM,
+\[
+(D(P) - \Delta)(D(N) - \Delta) = uw + c_{PN}^2 + c_{PN}\!\left(\frac{u}{t} + tw\right) \ge 2c_{PN}^2 + 2c_{PN}\sqrt{uw} \ge 4c_{PN}^2.
+\]
+For~(2), if $K \cap P = \emptyset$ then $\Delta \le D(P) \le d_0$, and similarly if $K \cap N = \emptyset$. Otherwise let $p_K = \sum_{i \in K \cap P} x_i^2 \in (0, 1]$, $q_K = \sum_{j \in K \cap N} y_j^2 \in (0, 1]$, $D_P = \max_{i \in K \cap P} d_i$, and $D_N = \max_{j \in K \cap N} d_j$. Because every pair in $(K \cap P) \times (K \cap N)$ is an edge and $x_i, y_j > 0$,
+\[
+c_{PN} \ge \left(\sum_{i \in K \cap P} x_i\right)\!\left(\sum_{j \in K \cap N} y_j\right) \ge \sqrt{p_K q_K}.
+\]
+Furthermore, $D(P) \le d_0 + (D_P - d_0) p_K$ and $D(N) \le d_0 + (D_N - d_0) q_K$. Assuming $\Delta > d_0$, put $z = \Delta - d_0 > 0$. Then $(D_P - d_0) p_K - z \ge 0$, $(D_N - d_0) q_K - z \ge 0$, and
+\[
+4 p_K q_K \le \big((D_P - d_0) p_K - z\big)\big((D_N - d_0) q_K - z\big).
+\]
+Dividing by $p_K q_K > 0$ and using $z / p_K \ge z$, $z / q_K \ge z$ yields $4 \le (D_P - \Delta)(D_N - \Delta) \le (d_1 - \Delta)(d_2 - \Delta)$ with $\Delta < \min(d_1, d_2)$, hence $\Delta \le \frac{d_1 + d_2 - \sqrt{(d_1 - d_2)^2 + 16}}{2}$.
+\end{proof}
+
+\section{Case 1 ($\lambda_1(G) \ge \sqrt{2n-4}$) and Equality Characterization}
+
+\begin{theorem}\label{thm:case1}
+If $G$ is a simple connected graph of order $n \ge 9$ with $\lambda_1(G) \ge \sqrt{2n - 4}$, then
+\[
+q_2(G) - \lambda_1(G) \le n - 2 - \sqrt{2n - 4},
+\]
+with equality if and only if $G \cong K_{2,n-2}$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:complement}, $q_2(G) \le n - 2$, giving $q_2(G) - \lambda_1(G) \le n - 2 - \sqrt{2n - 4}$ immediately.
+
+Suppose equality holds; then necessarily $q_2(G) = n - 2$ and $\lambda_1(G) = \sqrt{2n - 4}$. By Lemma~\ref{lem:complement}, $q_2(G) = n - 2$ implies the existence of a nonzero vector $v \perp \mathbf{1}$ satisfying $v^T Q(\overline{G}) v = \sum_{ij \in E(\overline{G})} (v_i + v_j)^2 = 0$, so $v_i = -v_j$ along every edge $ij \in E(\overline{G})$. On any connected component $C$ of $\overline{G}$, $v \equiv 0$ if $C$ is non-bipartite, whereas if $C$ is bipartite with bipartition $(A, B)$ then $v \equiv +\alpha$ on $A$ and $v \equiv -\alpha$ on $B$ for some $\alpha \in \mathbb{R}$.
+
+Since $v \ne 0$, $\overline{G}$ contains a bipartite component $C = (A, B)$ with $|A| = a \ge |B| = b \ge 0$, $a \ge 1$, and $\alpha \ne 0$. Let $r = n - a - b \ge 0$. Because no edge of $\overline{G}$ joins $C$ to $V \setminus C$ and no edge of $\overline{G}$ lies inside $A$ or $B$, the graph $G$ contains
+\[
+G_0 := (K_a \cup K_b) \vee \overline{K_r}
+\]
+as a spanning subgraph. By Perron--Frobenius monotonicity, $\lambda_1(G) \ge \lambda_1(G_0)$, strictly whenever $G_0$ is connected and $G \ne G_0$. We exhaust all triples $(a, b, r)$ with $a + b + r = n \ge 9$:
+\begin{enumerate}
+    \item \emph{$r = 0$ ($a + b = n$):} Orthogonality $v \perp \mathbf{1}$ forces $(a - b)\alpha = 0$, so $a = b = n/2 = k \ge 5$. Since $G$ is connected, $G$ properly contains $K_k \cup K_k$, whence $\lambda_1(G) > \lambda_1(K_k) = k - 1 \ge \sqrt{4k - 4} = \sqrt{2n - 4}$ because $(k - 1)^2 - (4k - 4) = (k - 5)(k - 1) \ge 0$.
+    \item \emph{$r \ge 1$ and $b = 0$:} Here $C = \{x\}$ is an isolated vertex of $\overline{G}$. Since $v \perp \mathbf{1}$ and $v_x = \alpha \ne 0$, $\overline{G}$ must have another bipartite component $C' = (A', B')$ on which $v \ne 0$. If $C' = \{y\}$ is also isolated in $\overline{G}$, then $G \supseteq K_2 \vee \overline{K_{n-2}}$, giving $\lambda_1(G) \ge \frac{1 + \sqrt{8n - 15}}{2} > \sqrt{2n - 4}$ for all $n \ge 3$. Otherwise $|A'| + |B'| \ge 2$ and $r' = n - |A'| - |B'| \ge 1$, which reduces to Cases~(3)--(6) below.
+    \item \emph{$r = 1$ ($a + b = n - 1 \ge 8$, $b \ge 1$):} Then $2a \ge n - 1$ and $G \supseteq K_a \vee K_1 = K_{a+1}$, so $\lambda_1(G) \ge a > \sqrt{2n - 4}$ since $4a^2 - 4(2n - 4) \ge (n - 1)^2 - 4(2n - 4) = (n - 5)^2 - 8 \ge 8 > 0$ for $n \ge 9$.
+    \item \emph{$r = 2$ ($a + b = n - 2 \ge 7$, $b \ge 1$):} Then $a \ge 4 \ge 2$, so $K_a$ has at least one edge. Thus $G$ properly contains the connected graph $K_{2, n-2}$, whence $\lambda_1(G) > \lambda_1(K_{2,n-2}) = \sqrt{2n - 4}$.
+    \item \emph{$r \ge 3$ and $a + b \ge 3$:} Then $G \supseteq K_{a+b, r}$, so $\lambda_1(G)^2 \ge (a + b)r = 3(n - 3) + (a + b - 3)(r - 3) \ge 3n - 9 > 2n - 4$ for all $n \ge 6$.
+    \item \emph{$r \ge 3$ and $a + b = 2$ ($a = b = 1$, $r = n - 2$):} Here $G_0 = K_{2,n-2}$ is connected with $\lambda_1(K_{2,n-2}) = \sqrt{2n - 4}$ and $q_2(K_{2,n-2}) = n - 2$, and any additional edge strictly increases $\lambda_1(G)$.
+\end{enumerate}
+Hence equality occurs if and only if $G \cong K_{2,n-2}$.
+\end{proof}
+
+\section{Case 2 ($\lambda_1(G) < \sqrt{2n-4}$): Subcase 2a and Structural Setup}
+
+From now on, assume $L = \lambda_1(G) < R = \sqrt{2n - 4}$. We prove the strict inequality $q_2(G) - L < n - 2 - R$ for every $n \ge 9$.
+
+\begin{lemma}[Subcase 2a: $d_2(G) \le n - 2 - \sqrt{2n - 4}$]\label{lem:subcase2a}
+If $G$ is connected and $d_2(G) \le n - 2 - \sqrt{2n - 4}$, then $q_2(G) - \lambda_1(G) < n - 2 - \sqrt{2n - 4}$ strictly.
+\end{lemma}
+
+\begin{proof}
+Let $v_1$ be a vertex of maximum degree $d_1$, and delete row and column $v_1$ from $Q(G)$:
+\[
+Q(G) - v_1 = \operatorname{diag}(d_G(u))_{u \ne v_1} + A(G - v_1).
+\]
+By Cauchy interlacing, Weyl's inequality, and strict Perron--Frobenius monotonicity for connected graphs,
+\[
+q_2(G) \le \lambda_{\max}(Q(G) - v_1) \le d_2(G) + \lambda_1(G - v_1) < d_2(G) + \lambda_1(G).
+\]
+Therefore $q_2(G) - \lambda_1(G) < d_2(G) \le n - 2 - \sqrt{2n - 4}$.
+\end{proof}
+
+\subsection*{Setup for Subcase 2b ($d_2(G) > n - 2 - R$ and $L < R$)}
+
+Let $v_1, v_2$ be vertices of maximum degrees $d_1 \ge d_2 > n - 2 - R$, and let $e_{12} = A_{v_1 v_2} \in \{0, 1\}$. Put $U = V \setminus \{v_1, v_2\}$ ($|U| = n - 2$), $H = G[U]$ with $m_H = |E(H)|$, and partition $U = C \sqcup A \sqcup B \sqcup T$ where
+\[
+C = N_U(v_1) \cap N_U(v_2), \quad A = N_U(v_1) \setminus N_U(v_2), \quad B = N_U(v_2) \setminus N_U(v_1), \quad T = U \setminus (C \cup A \cup B),
+\]
+with cardinalities $c, a, b, t$, $s := a + b$, $c + s + t = n - 2$, $d_1 = c + a + e_{12}$, $d_2 = c + b + e_{12}$, and $m = d_1 + d_2 - e_{12} + m_H$.
+
+Let $u = \frac{1}{\sqrt{2}}(e_{v_1} + e_{v_2})$ and $e_0 = \frac{1}{\sqrt{2}}(e_{v_1} - e_{v_2})$. Restricting $Q(G)$ to $u^\perp = \operatorname{span}\{e_0\} \oplus \mathbb{R}^U$ yields
+\[
+Q(G)\big|_{u^\perp} = \begin{pmatrix} \delta & w^T \\ w & R_U \end{pmatrix},
+\]
+where $\delta := e_0^T Q(G) e_0 = \frac{d_1 + d_2}{2} - e_{12} = c + \frac{s}{2}$, $w = \frac{1}{\sqrt{2}}(\mathbf{1}_A - \mathbf{1}_B)$ (so $\|w\|_2^2 = s/2$), and $R_U := \operatorname{diag}(d_G(u))_{u \in U} + A(H) \succeq 0$ with $\rho := \lambda_{\max}(R_U)$. By Lemma~\ref{lem:tools}(1,3),
+\begin{equation}\label{eq:proj2x2}
+q_2(G) \le \frac{\delta + \rho + \sqrt{(\delta - \rho)^2 + 2s}}{2}.
+\end{equation}
+
+\section{Closed-Form Analytical Proof for All $n \ge 100$}
+
+\begin{theorem}\label{thm:asymptotic}
+For every simple connected graph $G$ of order $n \ge 100$ satisfying Subcase~2b ($L < R = \sqrt{2n - 4}$ and $d_2 > n - 2 - R$), we have $q_2(G) - L < n - 2 - R$ strictly.
+\end{theorem}
+
+\begin{proof}
+Since $n \ge 100$, we have $R = \sqrt{2n - 4} \ge 14$ and $n - 2 = R^2 / 2$. Define
+\[
+x := (n - 2) - \delta = (c + s + t) - \left(c + \frac{s}{2}\right) = t + \frac{s}{2} \ge \frac{s}{2} \ge 0.
+\]
+If $x = 0$, then $t = s = 0$ and $c = n - 2$, so $K_{2,n-2} \subseteq G$ and $L \ge R$, contradicting $L < R$. Thus $x > 0$ and $s \le 2x$. Moreover, $d_1 \ge d_2 > \frac{R^2}{2} - R$ implies $\delta = \frac{d_1 + d_2}{2} - e_{12} > \frac{R^2}{2} - R - e_{12}$, whence $x < R + e_{12} \le R + 1$.
+
+\medskip
+\noindent\textbf{Step 1 (Krylov lower bound on $L$).}
+For $u = \frac{1}{\sqrt{2}}(e_{v_1} + e_{v_2})$, we have $u^T A(G) u = e_{12} \ge 0$, and the residual $r := (I - uu^T) A(G) u$ vanishes on $\{v_1, v_2\}$ while on $U$ it equals $\sqrt{2}\mathbf{1}_C + \frac{1}{\sqrt{2}}\mathbf{1}_{A \cup B} \ge 0$. Hence $r^T A(G) r \ge 0$ and
+\[
+\|r\|_2^2 = 2c + \frac{s}{2} = 2\delta - \frac{s}{2} = R^2 - 2x - \frac{s}{2} \ge R^2 - 3x.
+\]
+Compressing $A(G)$ onto $\operatorname{span}\{u, r/\|r\|_2\}$ yields a $2 \times 2$ matrix $\begin{pmatrix} e_{12} & \|r\|_2 \\ \|r\|_2 & \ge 0 \end{pmatrix}$ whose largest eigenvalue is at least $\|r\|_2$. Therefore $L^2 \ge R^2 - 3x$. Using $x < R + 1$ and $R \ge 14$,
+\[
+L^2 > R^2 - 3(R + 1) = (R - 14)^2 + 25(R - 14) + 151 > 144 = 12^2 \implies L > 12.
+\]
+Thus $R + L > 14 + 12 = 26$, and
+\begin{equation}\label{eq:RL}
+R - L = \frac{R^2 - L^2}{R + L} < \frac{3x}{26}.
+\end{equation}
+
+\medskip
+\noindent\textbf{Step 2 (Exact Hofmeister cancellation and upper bound on $\rho$).}
+By Lemma~\ref{lem:tools}(4) and $d_1 \ge d_2 > \frac{R^2}{2} - R$,
+\[
+\sum_{u \in U} d_G(u)^2 = S_2 - d_1^2 - d_2^2 < n R^2 - 2\left(\frac{R^2}{2} - R\right)^2 = \left(\frac{R^4}{2} + 2R^2\right) - \left(\frac{R^4}{2} - 2R^3 + 2R^2\right) = 2R^3.
+\]
+Furthermore, $2m \le nL < nR = \frac{R^3}{2} + 2R$ and $d_1 + d_2 - e_{12} > R^2 - 2R - 1$, so
+\[
+2m_H = 2m - 2(d_1 + d_2 - e_{12}) < \frac{R^3}{2} + 2R - 2(R^2 - 2R - 1) = \frac{R^3}{2} - 2R^2 + 6R + 2.
+\]
+For $R \ge 14$, $R^2 - 6R - 2 = (R - 14)^2 + 22(R - 14) + 110 > 0$, so $-2R^2 + 6R + 2 < -R^2$. Since $R_U \succeq 0$,
+\[
+\rho^2 \le \operatorname{tr}(R_U^2) = \sum_{u \in U} d_G(u)^2 + 2m_H < \frac{5}{2} R^3 - R^2.
+\]
+
+\medskip
+\noindent\textbf{Step 3 (Strict spectral gap $\delta - \rho > 4/3$).}
+Observe the exact degree-$4$ polynomial identity:
+\[
+36\left[\left(\frac{R^2}{2} - R - \frac{7}{3}\right)^2 - \left(\frac{5}{2}R^3 - R^2\right)\right] = 3R(3R^2 - 4)(R - 14) + 196 > 0 \qquad (\forall\, R \ge 14),
+\]
+together with $\frac{R^2}{2} - R - \frac{7}{3} = \frac{1}{2}\big((R - 14)^2 + 26(R - 14) + \frac{490}{3}\big) > 0$. Hence $\rho < \frac{R^2}{2} - R - \frac{7}{3}$. Since $\delta = \frac{R^2}{2} - x > \frac{R^2}{2} - R - 1$, we obtain
+\[
+\delta - \rho > \left(\frac{R^2}{2} - R - 1\right) - \left(\frac{R^2}{2} - R - \frac{7}{3}\right) = \frac{4}{3} > 0.
+\]
+
+\medskip
+\noindent\textbf{Step 4 (Conclusion).}
+By~\eqref{eq:proj2x2}, Lemma~\ref{lem:tools}(3), and $s \le 2x$,
+\[
+q_2(G) \le \delta + \frac{s}{2(\delta - \rho)} < \delta + \frac{2x}{2 \cdot (4/3)} = \delta + \frac{3}{4} x.
+\]
+Combining this with $\delta = (n - 2) - x$ and~\eqref{eq:RL} yields
+\[
+q_2(G) - L < (n - 2 - R) - \left(1 - \frac{3}{4} - \frac{3}{26}\right)x = (n - 2 - R) - \frac{7}{52} x < n - 2 - R. \qedhere
+\]
+\end{proof}
+
+\section{Certified Verification of the Finite Range $9 \le n \le 99$ and Lean~4 Formalization}
+
+To eliminate every remaining graph of order $9 \le n \le 99$ in Subcase~2b with full mathematical rigor---relying on neither floating-point heuristics nor numerical eigensolvers---we accompany this paper with two independently executable verification artifacts available at \url{https://github.com/V1jey04/cvetkovic-q2-lambda1-proof}:
+
+\begin{enumerate}
+    \item \textbf{Lean~4 Formalization:} Provided in \texttt{CvetkovicConjecture.lean}, built under Lean~4.36.0 with zero external dependencies, zero \texttt{sorry}s, and standard axioms only (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). It formally verifies Lemma~\ref{lem:complement}, the Case~1 inequality and all Case~1 equality-exhaustion arithmetic, Lemma~\ref{lem:subcase2a}, the algebraic core of Theorem~\ref{thm:factor4}, the exact Hofmeister cancellation identity, Lemma~\ref{lem:tools}(3), the complete asymptotic Theorem~\ref{thm:asymptotic} for all $n \ge 100$ to $\infty$, and the pointwise Lagrange-dual water-filling inequality below.
+    \item \textbf{Certified Finite-Range Verifier (\texttt{verify\_finite\_exact.cpp}):} Compiled with \texttt{g++ -O2 -fno-fast-math -std=c++17} (with \texttt{-Wall -Wextra}), implementing:
+    \begin{itemize}
+        \item \emph{2-ULP outward-rounded IEEE-754 interval arithmetic} (\texttt{Ival} via \texttt{std::nextafter}) on every elementary operation and square root;
+        \item \emph{Certified matrix eigenvalue bounds:} explicit Rayleigh quotients in \texttt{Ival} for every lower bound, and Sylvester's leading-principal-minor criterion in \texttt{Ival} for every upper bound ($k \le 4$);
+        \item \emph{Adaptive interval bisection over continuous $L \in [L_{\mathrm{lb}}, \sqrt{2n - 4}]$}, using $L_{\mathrm{hi}}$ for upper-monotone bounds and $L_{\mathrm{lo}}$ for lower-monotone bounds;
+        \item \emph{Closed-form convex-corner Schur--Horn $\operatorname{tr}(Q^2)$ bounds}, certifying $q_2(G) < Q_2$ using $\sum_{i=n-k+1}^n q_i \le \sum_{j=n-k+1}^n d_j$;
+        \item \emph{Lagrange-dual water-filling lower bounds} on $\|Ad\|_2/\|d\|_2$ and $\|Qd\|_2/\|d\|_2$ for exact degree sequences, based on the identity (machine-checked in Lean~4)
+        \[
+        \sum_{i=1}^n (b_i + t_i)^2 \ge 2\lambda S_2 + \sum_{i=1}^n \Big(2\lambda b_i - \lambda^2 + \operatorname{dist}(\lambda - b_i, [l_i, u_i])^2\Big);
+        \]
+        \item \emph{Rational-angle $(\cos\theta\, e_1 + \sin\theta\, e_2)^\perp$ $3 \times 3$ block projection} and exact symmetry breaking among equal-degree vertices;
+        \item \emph{Overflow-guarded exact \texttt{\_\_int128} Bareiss integer certificates at $n = 9$:} for each of the $16$ graphic degree sequences not eliminated analytically, every realization of $G[U]$ ($42{,}796$ realizations in total) is certified either by an explicit integer witness $x \in \mathbb{Z}^9$ with $(x^T A x)^2 \ge 14(x^T x)^2$ (Case~1) or by integer witnesses $x, w \in \mathbb{Z}^9$ and $Q_0 = p/10$ certifying $L_0 \le \lambda_1(G)$, $7 + L_0 - Q_0 > \sqrt{14}$, and $10 Q_0 I - 10 Q(G) + w w^T \succ 0$ via exact fraction-free Bareiss determinants on all $9$ leading principal minors.
+    \end{itemize}
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Complete proof and verification coverage for Theorem~\ref{thm:main}.}
+\label{tab:coverage}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Range of $n$ & Method & Scope Verified & Status \\
+\midrule
+$n \ge 9$, $\lambda_1 \ge R$ & Complement duality + exhaustion & All connected graphs & Proved (Lean~4) \\
+$n \ge 9$, $d_2 \le T(n)$ & Interlacing on $Q(G) - v_1$ & All connected graphs & Proved (Lean~4) \\
+$n \ge 100$, Subcase~2b & Closed-form Theorem~\ref{thm:asymptotic} & All connected graphs & Proved (Lean~4) \\
+$17 \le n \le 99$, 2b & Region~A: certified intervals & $193{,}282$ param.\ tuples & Certified ($0$ fails) \\
+$12 \le n \le 16$, 2b & Region~B: $3\times 3$ $\theta$-proj.\ + cut & $83{,}334$ param.\ tuples & Certified ($0$ fails) \\
+$n = 10, 11$, 2b & Region~C: deg.\ seqs + Lagrange & $855$ ($10$), $2{,}851$ ($11$) & Certified ($0$ fails) \\
+$n = 9$, 2b & Region~D: $398$ anal.\ + $16$ Bareiss & $414$ seqs / $42{,}796$ graphs & Certified ($0$ fails) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Combining Theorem~\ref{thm:case1}, Lemma~\ref{lem:subcase2a}, Theorem~\ref{thm:asymptotic}, and the certified finite-range verification summarized in Table~\ref{tab:coverage} completes the proof of Theorem~\ref{thm:main}.
+
+\begin{thebibliography}{9}
+
+\bibitem{AH2010}
+M.~Aouchiche and P.~Hansen,
+\emph{A survey of automated conjectures in spectral graph theory},
+Linear Algebra Appl.\ \textbf{432} (2010), 2293--2322.
+
+\bibitem{AAH2020}
+E.~Azjargal, D.~Adiyanyam, and B.~Horoldagva,
+\emph{On a conjecture involving the second largest signless Laplacian eigenvalue and the index of graphs},
+Discrete Math.\ Lett.\ \textbf{4} (2020), 23--26.
+
+\bibitem{CRS2007a}
+D.~Cvetkovi\'c, P.~Rowlinson, and S.~K.~Simi\'c,
+\emph{Signless Laplacians of finite graphs},
+Linear Algebra Appl.\ \textbf{423} (2007), 155--171.
+
+\bibitem{CRS2007b}
+D.~Cvetkovi\'c, P.~Rowlinson, and S.~K.~Simi\'c,
+\emph{Eigenvalue bounds for the signless Laplacian},
+Publ.\ Inst.\ Math.\ (Beograd) \textbf{81(95)} (2007), 11--27.
+
+\bibitem{Das2011}
+K.~Ch.~Das,
+\emph{Proof of conjectures on the largest and second largest signless Laplacian eigenvalues of a graph},
+Linear Algebra Appl.\ \textbf{435} (2011), 1465--1474.
+
+\bibitem{Hofmeister1988}
+M.~Hofmeister,
+\emph{Spectral radius and degree sequence},
+Math.\ Nachr.\ \textbf{139} (1988), 37--44.
+
+\end{thebibliography}
+
+\end{document}

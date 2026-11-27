@@ -32,12 +32,13 @@ Together with K. C. Das's proof of the lower bound $1 - \sqrt{n - 1} \le q_2(G) 
 
 ## Repository Contents
 
-- **[PROOF.md](PROOF.md)** — Complete self-contained mathematical paper with all lemmas, proofs, and verification details.
+- **[paper/paper.pdf](paper/paper.pdf)** & **[paper/paper.tex](paper/paper.tex)** — Publication-ready LaTeX manuscript (`amsart`) and compiled PDF.
+- **[PROOF.md](PROOF.md)** — Complete self-contained Markdown write-up with all lemmas, proofs, and verification details.
 - **[CvetkovicConjecture.lean](CvetkovicConjecture.lean)** — Pure Lean 4 (`v4.36.0`) formalization with zero external dependencies, zero `sorry`s, and standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 - **[verify_finite_exact.cpp](verify_finite_exact.cpp)** — Zero-dependency C++17 certified outward-rounded interval arithmetic and exact `__int128` integer verifier covering all $9 \le n \le 99$.
 - **[test_empirical.py](test_empirical.py)** — Zero-dependency Python empirical sanity check verifying the $n = 8$ counterexample ($K_4\text{--}K_4$), exact equality on $K_{2, n-2}$ ($n = 9..25$), strict inequality on near-extremal families, and random connected graphs.
+- **[CITATION.cff](CITATION.cff)** & **[formalization.yaml](formalization.yaml)** — Citation and structured formalization metadata.
 - **[lakefile.toml](lakefile.toml)** & **[lean-toolchain](lean-toolchain)** — Reproducible Lean 4 / Lake build configuration.
-- **[formalization.yaml](formalization.yaml)** — Structured formalization metadata.
 - **[.github/workflows/verify.yml](.github/workflows/verify.yml)** — End-to-end GitHub Actions verification pipeline.
 
 ---
