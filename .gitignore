@@ -1,0 +1,13 @@
+# Build artifacts
+.lake/
+verify_finite_exact
+*.o
+*.out
+*.olean
+*.ilean
+*.trace
+
+# Python & OS
+__pycache__/
+*.pyc
+.DS_Store

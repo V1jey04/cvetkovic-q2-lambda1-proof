@@ -1,0 +1,37 @@
+version: "v0.4"
+project:
+  name: "Resolution of the Cvetkovic-Rowlinson-Simic (2007) Conjecture on q2(G) - lambda1(G)"
+  description: >-
+    Complete proof and formal/certified verification of the upper-bound conjecture of
+    Cvetkovic, Rowlinson, and Simic (2007): for every simple connected graph G of order
+    n >= 9, q2(G) - lambda1(G) <= n - 2 - sqrt(2n - 4), with equality if and only if
+    G is isomorphic to K_{2, n-2}. Combines a zero-dependency Lean 4 formalization of
+    all general, equality, and asymptotic (n >= 100 to infinity) theorems with a certified
+    outward-rounded interval and exact __int128 integer verifier for 9 <= n <= 99.
+  authors:
+    - "V1jey04"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "V1jey04"
+classification:
+  arxiv:
+    - "math.CO"
+  msc2020:
+    - "05C50"
+    - "05C35"
+sources:
+  - title: "Eigenvalue bounds for the signless Laplacian"
+    type: "paper"
+    id: "https://doi.org/10.2298/PIM0795011C"
+    authors:
+      - "Dragos Cvetkovic"
+      - "Peter Rowlinson"
+      - "Slobodan K. Simic"
+    relationship: "proves"
+    note: "Resolves the upper bound q2(G) - lambda1(G) <= n - 2 - sqrt(2n - 4) for all connected graphs of order n >= 9 and classifies equality as G = K_{2, n-2}."
+status:
+  sorry_count: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"

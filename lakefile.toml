@@ -1,0 +1,6 @@
+name = "cvetkovic_q2_lambda1_proof"
+version = "1.0.0"
+defaultTargets = ["CvetkovicConjecture"]
+
+[[lean_lib]]
+name = "CvetkovicConjecture"

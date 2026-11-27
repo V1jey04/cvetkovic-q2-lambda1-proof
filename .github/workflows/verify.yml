@@ -1,0 +1,40 @@
+name: Verify Lean 4 Proof, Exact Finite Verifier, and Empirical Suite
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4 toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Build Lean 4 formalization with Lake
+        run: lake build
+
+      - name: Check Lean 4 axioms (standard axioms only, zero sorryAx)
+        run: |
+          OUT=$(lean CvetkovicConjecture.lean)
+          echo "$OUT"
+          if echo "$OUT" | grep -q "sorryAx"; then
+            echo "ERROR: sorryAx detected!"
+            exit 1
+          fi
+
+      - name: Compile and run certified finite-range verifier (9 <= n <= 99)
+        run: |
+          g++ -O2 -fno-fast-math -std=c++17 -Wall -Wextra verify_finite_exact.cpp -o verify_finite_exact
+          ./verify_finite_exact
+
+      - name: Run independent empirical sanity suite
+        run: python3 test_empirical.py
