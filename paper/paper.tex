@@ -292,7 +292,7 @@ To eliminate every remaining graph of order $9 \le n \le 99$ in Subcase~2b with 
 
 \begin{enumerate}
     \item \textbf{Lean~4 Formalization:} Provided in \texttt{CvetkovicConjecture.lean}, built under Lean~4.36.0 with zero external dependencies, zero \texttt{sorry}s, and standard axioms only (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). It formally verifies Lemma~\ref{lem:complement}, the Case~1 inequality and all Case~1 equality-exhaustion arithmetic, Lemma~\ref{lem:subcase2a}, the algebraic core of Theorem~\ref{thm:factor4}, the exact Hofmeister cancellation identity, Lemma~\ref{lem:tools}(3), the complete asymptotic Theorem~\ref{thm:asymptotic} for all $n \ge 100$ to $\infty$, and the pointwise Lagrange-dual water-filling inequality below.
-    \item \textbf{Certified Finite-Range Verifier (\texttt{verify\_finite\_exact.cpp}):} Compiled with \texttt{g++ -O2 -fno-fast-math -std=c++17} (with \texttt{-Wall -Wextra}), implementing:
+    \item \textbf{Certified Finite-Range Verifier:} Provided in \texttt{verify\_finite\_exact.cpp} (compiled with \texttt{g++ -O2 -fno-fast-math -std=c++17 -Wall -Wextra}), implementing:
     \begin{itemize}
         \item \emph{2-ULP outward-rounded IEEE-754 interval arithmetic} (\texttt{Ival} via \texttt{std::nextafter}) on every elementary operation and square root;
         \item \emph{Certified matrix eigenvalue bounds:} explicit Rayleigh quotients in \texttt{Ival} for every lower bound, and Sylvester's leading-principal-minor criterion in \texttt{Ival} for every upper bound ($k \le 4$);
