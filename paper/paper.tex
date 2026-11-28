@@ -14,7 +14,7 @@
 \title[Resolution of the Cvetkovi\'c--Rowlinson--Simi\'c Conjecture on $q_2(G) - \lambda_1(G)$]{Resolution of the Cvetkovi\'c--Rowlinson--Simi\'c Conjecture on the Difference Between the Second Signless Laplacian Eigenvalue and the Spectral Radius}
 
 \author{Vijey Amirrthaiya}
-\date{November 27, 2026}
+\date{November 28, 2026}
 
 \subjclass[2020]{05C50, 05C35}
 \keywords{Signless Laplacian, spectral radius, Cvetkovi\'c--Rowlinson--Simi\'c conjecture, Hofmeister's inequality, formal verification, Lean~4}
@@ -291,7 +291,8 @@ q_2(G) - L < (n - 2 - R) - \left(1 - \frac{3}{4} - \frac{3}{26}\right)x = (n - 2
 To eliminate every remaining graph of order $9 \le n \le 99$ in Subcase~2b with full mathematical rigor---relying on neither floating-point heuristics nor numerical eigensolvers---we accompany this paper with two independently executable verification artifacts available at \url{https://github.com/V1jey04/cvetkovic-q2-lambda1-proof}:
 
 \begin{enumerate}
-    \item \textbf{Lean~4 Formalization:} Provided in \texttt{CvetkovicConjecture.lean} and built under Lean~4.36.0 with zero external dependencies, zero \texttt{sorry}s, and standard axioms only (\texttt{propext}, \texttt{Classical.\allowbreak choice}, \texttt{Quot.sound}). It formally verifies Lemma~\ref{lem:complement}, the Case~1 inequality and all Case~1 equality-exhaustion arithmetic, Lemma~\ref{lem:subcase2a}, the algebraic core of Theorem~\ref{thm:factor4}, the exact Hofmeister cancellation identity, Lemma~\ref{lem:tools}(3), the complete asymptotic Theorem~\ref{thm:asymptotic} for all $n \ge 100$ to $\infty$, and the pointwise Lagrange-dual water-filling inequality below.
+    \item \textbf{Zero-Dependency Lean~4 Formalization:} Provided in \texttt{CvetkovicConjecture.lean} and built under Lean~4.36.0 with zero external dependencies, zero \texttt{sorry}s, and standard axioms only (\texttt{propext}, \texttt{Classical.\allowbreak choice}, \texttt{Quot.sound}). It formally verifies Lemma~\ref{lem:complement}, the Case~1 inequality and all Case~1 equality-exhaustion arithmetic, Lemma~\ref{lem:subcase2a}, the algebraic core of Theorem~\ref{thm:factor4}, the exact Hofmeister cancellation identity, Lemma~\ref{lem:tools}(3), the complete asymptotic Theorem~\ref{thm:asymptotic} for all $n \ge 100$ to $\infty$, and the pointwise Lagrange-dual water-filling inequality below.
+    \item \textbf{End-to-End Lean~4 + Mathlib Formalization (\texttt{mathlib\_proof/}):} Built under Lean~4.36.0 with Mathlib~\texttt{v4.36.0}, formalizing the signless Laplacian $Q(G) = D(G) + A(G)$, Courant--Fischer $q_2$ upper bounds, complement duality, Hofmeister's inequality, Case~1, Subcase~2a, and the unconditional asymptotic theorem \texttt{cvetkovic\_conjecture\_n\_ge\_100} directly over \texttt{SimpleGraph (Fin n)} and real Hermitian eigenvalues \texttt{Matrix.IsHermitian} for all $n \ge 100$ to $\infty$, with zero \texttt{sorry}s and standard axioms only.
     \item \textbf{Certified Finite-Range Verifier:} Provided in \texttt{verify\_finite\_exact.cpp} (compiled with \texttt{g++ -O2 -fno-fast-math -std=c++17 -Wall -Wextra}), implementing:
     \begin{itemize}
         \item \emph{2-ULP outward-rounded IEEE-754 interval arithmetic} (\texttt{Ival} via \texttt{std::nextafter}) on every elementary operation and square root;

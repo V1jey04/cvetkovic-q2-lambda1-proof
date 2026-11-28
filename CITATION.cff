@@ -8,8 +8,8 @@ authors:
 repository-code: "https://github.com/V1jey04/cvetkovic-q2-lambda1-proof"
 url: "https://github.com/V1jey04/cvetkovic-q2-lambda1-proof"
 license: Apache-2.0
-version: "1.0.0"
-date-released: "2026-11-27"
+version: "1.1.0"
+date-released: "2026-11-28"
 keywords:
   - "spectral graph theory"
   - "signless Laplacian"
