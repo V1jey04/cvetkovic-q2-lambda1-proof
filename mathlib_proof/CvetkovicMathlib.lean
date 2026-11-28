@@ -1,0 +1,9 @@
+import CvetkovicMathlib.SpectralTools
+import CvetkovicMathlib.SignlessLaplacian
+import CvetkovicMathlib.MainTheorems
+
+#print axioms CvetkovicMathlib.q2_le_n_minus_2
+#print axioms CvetkovicMathlib.hofmeister_ineq
+#print axioms CvetkovicMathlib.case1_cvetkovic
+#print axioms CvetkovicMathlib.subcase2a_cvetkovic
+#print axioms CvetkovicMathlib.cvetkovic_conjecture_n_ge_100
